@@ -11,7 +11,7 @@ class VISION():
         self.filtered_position = None
 
         # 新增：位置濾波時間常數
-        self.position_tau = 0.06
+        self.position_tau = 0.05
 
         self.fps = 0.0
 
@@ -55,7 +55,7 @@ class VISION():
 
         if center is not None:
             
-            scale = self.ball_diameter / (2.0 * 36)
+            scale = self.ball_diameter / (2.0 * radius)
 
             if self.filtered_position is None or self.prev_time is None:
                 self.filtered_position = center
@@ -111,6 +111,11 @@ class VISION():
 
                     # 只有成功偵測到球時才更新歷史資料
                     self.prev_position = (filtered_x, filtered_y)
+                    self.prev_time = current_time
+                else:
+                    # 時間間隔異常，重新建立估測基準
+                    self.filtered_position = center
+                    self.prev_position = center
                     self.prev_time = current_time
 
             cv2.circle(

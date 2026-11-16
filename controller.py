@@ -6,12 +6,12 @@ from uart import UART
 
 class CONTROLLER:
     def __init__(self):
-        self.L0 = 69.75
+        self.L0 = 70.62
         self.L1 = 25.0
         self.L2 = 100.0
         self.L3 = 90.0
 
-        self.pz_ini = 112.47
+        self.pz_ini = 110.73
 
         self.pwm_min = 700
         self.pwm_max = 2100
@@ -49,6 +49,7 @@ class CONTROLLER:
             "phi": 0.0,
             "motor_angles": [150.0, 150.0, 150.0],
         }
+        self.prev_motor_angles = [150.0, 150.0, 150.0]
 
     def get_params(self):
         """取得目前控制參數的快照。"""
@@ -156,7 +157,7 @@ class CONTROLLER:
         P = [0.0, 0.0, pz]
         motor_angles = []
 
-        for alpha in alphas:
+        for i, alpha in enumerate(alphas):
             ca = math.cos(alpha)
             sa = math.sin(alpha)
 
@@ -214,13 +215,19 @@ class CONTROLLER:
             if not candidates:
                 return None
 
-            # 維持你目前的分支選擇方式
+            prev_q = math.radians(
+                self.prev_motor_angles[i]
+            )
+
             q = min(
                 candidates,
-                key=lambda x: abs(x - math.pi)
+                key=lambda candidate: abs(candidate - prev_q)
             )
 
             motor_angles.append(math.degrees(q))
+
+        # 三顆馬達都成功求解後才更新
+        self.prev_motor_angles = motor_angles.copy()
 
         return motor_angles
 
@@ -262,10 +269,11 @@ class CONTROLLER:
 
         theta_raw = -output_y * params["tilt_gain_x"]
         phi_raw = output_x * params["tilt_gain_y"]
-
+        
         theta = max(-params["theta_limit"],min(theta_raw, params["theta_limit"]))
 
         phi = max(-params["phi_limit"],min(phi_raw, params["phi_limit"]))
+        
 
         motor_angles = self.kinema_inv(theta, phi, self.pz_ini)
 

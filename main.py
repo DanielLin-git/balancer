@@ -89,6 +89,7 @@ def main():
                         control_logger.info(
                             "Ball x=%.2f y=%.2f "
                             "vx=%.2f vy=%.2f "
+                            "radius =%.2f "
                             "ex=%.2f ey=%.2f "
                             "out_x=%.2f out_y=%.2f "
                             "theta=%.4f phi=%.4f "
@@ -97,6 +98,7 @@ def main():
                             ball["y"],
                             ball["vx"],
                             ball["vy"],
+                            ball["radius"],
                             error_x,
                             error_y,
                             output_x,
