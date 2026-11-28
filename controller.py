@@ -1,6 +1,7 @@
 
 import math
 import threading
+import time
 
 
 
@@ -16,6 +17,12 @@ class CONTROLLER:
 
         self.target_x = 0.0
         self.target_y = 0.0
+
+        # 繞圈追蹤模式：目標座標以平台中心為原點，單位 mm
+        self.circle_enabled = False
+        self.circle_radius = 10.0
+        self.circle_period = 8.0
+        self.circle_start_time = None
 
         # 所有可由網頁調整的參數
         self._params = {
@@ -120,7 +127,10 @@ class CONTROLLER:
         with self._control_lock:
             return {
                 "pid_enabled": self.pid_enabled,
-                "manual_motor_angles": self.manual_motor_angles.copy()
+                "manual_motor_angles": self.manual_motor_angles.copy(),
+                "circle_enabled": self.circle_enabled,
+                "circle_radius": self.circle_radius,
+                "circle_period": self.circle_period,
             }
 
 
@@ -131,10 +141,50 @@ class CONTROLLER:
 
         with self._control_lock:
             self.pid_enabled = enabled
+            if not enabled:
+                # 手動模式不可保留繞圈目標
+                self.circle_enabled = False
+                self.circle_start_time = None
 
         # 切換模式時重置 Integral
         self.reset_integral()
 
+        return self.get_control_mode()
+
+    def set_circle_mode(self, enabled, radius=None, period=None):
+        """啟用或停止圓形目標軌跡；半徑單位 mm，週期單位秒。"""
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled 必須是布林值")
+
+        with self._control_lock:
+            if enabled and not self.pid_enabled:
+                raise RuntimeError("請先開啟 PID，才能啟用繞圈模式")
+
+            new_radius = self.circle_radius if radius is None else radius
+            new_period = self.circle_period if period is None else period
+
+            if isinstance(new_radius, bool) or isinstance(new_period, bool):
+                raise ValueError("繞圈半徑與週期必須是數值")
+
+            try:
+                new_radius = float(new_radius)
+                new_period = float(new_period)
+            except (TypeError, ValueError):
+                raise ValueError("繞圈半徑與週期必須是數值")
+
+            if not math.isfinite(new_radius) or not 1.0 <= new_radius <= 20.0:
+                raise ValueError("繞圈半徑必須介於 1 至 20 mm")
+
+            if not math.isfinite(new_period) or not 3.0 <= new_period <= 30.0:
+                raise ValueError("繞圈週期必須介於 3 至 30 秒")
+
+            self.circle_radius = new_radius
+            self.circle_period = new_period
+            self.circle_enabled = enabled
+            self.circle_start_time = time.monotonic() if enabled else None
+
+        # 模式切換時清除舊積分，避免中心模式與繞圈模式互相影響
+        self.reset_integral()
         return self.get_control_mode()
 
 
@@ -292,6 +342,10 @@ class CONTROLLER:
         with self._control_lock:
             pid_enabled = self.pid_enabled
             manual_angles = self.manual_motor_angles.copy()
+            circle_enabled = self.circle_enabled
+            circle_radius = self.circle_radius
+            circle_period = self.circle_period
+            circle_start_time = self.circle_start_time
 
         # PID 關閉：執行手動馬達控制
         if not pid_enabled:
@@ -324,8 +378,21 @@ class CONTROLLER:
         ball_vx = float(ball["vx"])
         ball_vy = float(ball["vy"])
 
-        error_x = self.target_x - ball_x
-        error_y = self.target_y - ball_y
+        # 動態更新 PID 目標：關閉繞圈時仍追蹤平台中心 (0, 0)
+        if circle_enabled and circle_start_time is not None:
+            elapsed = time.monotonic() - circle_start_time
+            omega = 2.0 * math.pi / circle_period
+            target_x = circle_radius * math.cos(omega * elapsed)
+            target_y = circle_radius * math.sin(omega * elapsed)
+        else:
+            target_x = 0.0
+            target_y = 0.0
+
+        self.target_x = target_x
+        self.target_y = target_y
+
+        error_x = target_x - ball_x
+        error_y = target_y - ball_y
 
         # 僅在啟用積分項時累積，避免 ki=0 時不必要地累積
         with self._integral_lock:
@@ -422,6 +489,9 @@ class CONTROLLER:
             "output_y": output_y,
             "theta": theta,
             "phi": phi,
+            "target_x": target_x,
+            "target_y": target_y,
+            "circle_enabled": circle_enabled,
             "motor_angles": list(motor_angles),
         }
 

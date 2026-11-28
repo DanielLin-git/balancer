@@ -2007,3 +2007,35 @@
 2026-11-28 20:28:07,304 - INFO : PID control changed from 192.168.50.167 to True
 2026-11-28 20:29:15,155 - INFO : PID control changed from 192.168.50.167 to False
 2026-11-28 20:29:21,133 - INFO : PID control changed from 192.168.50.167 to True
+2026-11-28 20:44:48,816 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 10.0, 'circle_period': 8.0}
+2026-11-28 20:45:09,519 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 20.0, 'circle_period': 8.0}
+2026-11-28 20:45:11,678 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 20.0, 'circle_period': 8.0}
+2026-11-28 20:45:32,363 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 20.0, 'circle_period': 4.0}
+2026-11-28 20:45:57,148 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 20.0, 'circle_period': 4.0}
+2026-11-28 20:48:07,121 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 20.0, 'circle_period': 3.0}
+2026-11-28 20:48:08,900 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 20.0, 'circle_period': 3.0}
+2026-11-28 20:49:21,077 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 20.0, 'circle_period': 3.0}
+2026-11-28 20:49:25,398 - INFO : PID control changed from 192.168.50.167 to False
+2026-11-28 20:51:03,204 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 20.0, 'circle_period': 8.0}
+2026-11-28 20:51:10,087 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.07, 'new': 0.09}}
+2026-11-28 20:51:21,019 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.02, 'new': 0.025}}
+2026-11-28 20:51:40,232 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.09, 'new': 0.07}, 'kd': {'old': 0.025, 'new': 0.02}}
+2026-11-28 20:51:40,241 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.07, 'new': 0.0}}
+2026-11-28 20:51:55,176 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 20.0, 'circle_period': 8.0}
+2026-11-28 20:52:15,087 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.0, 'new': 0.07}}
+2026-11-28 20:52:23,873 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 20.0, 'circle_period': 8.0}
+2026-11-28 20:52:29,347 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 20.0, 'circle_period': 4.0}
+2026-11-28 20:52:29,733 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 20.0, 'circle_period': 4.0}
+2026-11-28 20:52:49,763 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.07, 'new': 0.075}}
+2026-11-28 20:53:09,135 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.02, 'new': 0.025}}
+2026-11-28 20:53:19,836 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.025, 'new': 0.022}}
+2026-11-28 20:53:31,000 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.075, 'new': 0.07}, 'kd': {'old': 0.022, 'new': 0.02}}
+2026-11-28 20:56:00,724 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 10.0, 'circle_period': 4.0}
+2026-11-28 20:56:03,188 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 10.0, 'circle_period': 4.0}
+2026-11-28 20:56:10,045 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 10.0, 'circle_period': 3.0}
+2026-11-28 20:56:12,053 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': True, 'circle_radius': 10.0, 'circle_period': 3.0}
+2026-11-28 20:56:18,810 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.07, 'new': 0.09}}
+2026-11-28 20:56:28,710 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.09, 'new': 0.1}}
+2026-11-28 20:57:10,920 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.02, 'new': 0.017}}
+2026-11-28 20:57:26,257 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.1, 'new': 0.07}, 'kd': {'old': 0.017, 'new': 0.02}}
+2026-11-28 20:57:35,294 - INFO : Circle mode changed from 192.168.50.167: {'pid_enabled': True, 'manual_motor_angles': [180.0, 180.0, 180.0], 'circle_enabled': False, 'circle_radius': 10.0, 'circle_period': 3.0}

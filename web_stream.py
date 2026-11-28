@@ -171,6 +171,24 @@ class WEBSTREAM:
             PID 開啟：自動平衡模式<br>
             PID 關閉：手動馬達角度模式
         </p>
+
+        <hr>
+        <h3>繞圈追蹤模式</h3>
+        <p>啟用後，PID 會讓球追蹤以平台中心為圓心的動態目標。</p>
+        <div class="param">
+            <label for="circleRadius">繞圈半徑 (mm)</label>
+            <input type="number" id="circleRadius"
+                   min="1" max="20" step="0.5" value="10">
+        </div>
+        <div class="param">
+            <label for="circlePeriod">繞圈週期 (秒)</label>
+            <input type="number" id="circlePeriod"
+                   min="3" max="30" step="0.5" value="8">
+        </div>
+        <button id="circleButton" onclick="toggleCircle()" disabled>
+            開始繞圈
+        </button>
+        <p id="circleStatus">繞圈模式關閉</p>
     </div>
 
     <div class="card">
@@ -483,6 +501,28 @@ function updateControlUI(data) {
     const applyButton =
         document.getElementById("applyAnglesButton");
 
+    const circleButton = document.getElementById("circleButton");
+    const circleStatus = document.getElementById("circleStatus");
+    const circleRadius = document.getElementById("circleRadius");
+    const circlePeriod = document.getElementById("circlePeriod");
+
+    if (circleRadius && document.activeElement !== circleRadius &&
+        data.circle_radius !== undefined) {
+        circleRadius.value = data.circle_radius;
+    }
+    if (circlePeriod && document.activeElement !== circlePeriod &&
+        data.circle_period !== undefined) {
+        circlePeriod.value = data.circle_period;
+    }
+
+    if (circleButton) {
+        circleButton.disabled = !pidEnabled;
+        circleButton.textContent = data.circle_enabled ? "停止繞圈" : "開始繞圈";
+        circleStatus.textContent = data.circle_enabled
+            ? "繞圈模式執行中"
+            : "繞圈模式關閉";
+    }
+
     if (pidEnabled) {
         status.textContent = "目前模式：PID 自動平衡";
         button.textContent = "關閉 PID";
@@ -544,6 +584,51 @@ async function togglePID() {
 
     } catch (error) {
         alert("控制模式切換失敗：" + error.message);
+        await reloadControlMode();
+    }
+}
+
+
+async function toggleCircle() {
+    if (!pidEnabled) {
+        alert("請先開啟 PID");
+        return;
+    }
+
+    const currentlyEnabled =
+        document.getElementById("circleButton").textContent === "停止繞圈";
+
+    const radius = Number(document.getElementById("circleRadius").value);
+    const period = Number(document.getElementById("circlePeriod").value);
+
+    if (!Number.isFinite(radius) || radius < 1 || radius > 20) {
+        alert("繞圈半徑必須介於 1 至 20 mm");
+        return;
+    }
+    if (!Number.isFinite(period) || period < 3 || period > 30) {
+        alert("繞圈週期必須介於 3 至 30 秒");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/circle", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                enabled: !currentlyEnabled,
+                radius: radius,
+                period: period
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "繞圈模式切換失敗");
+        }
+
+        updateControlUI(data);
+    } catch (error) {
+        alert("繞圈模式切換失敗：" + error.message);
         await reloadControlMode();
     }
 }
@@ -713,6 +798,30 @@ setInterval(refreshState, 250);
                 return jsonify({
                     "error": str(exc)
                 }), 400
+
+        # 切換繞圈追蹤模式
+        @self.app.route("/api/circle", methods=["POST"])
+        def set_circle():
+            data = request.get_json(silent=True)
+
+            if not isinstance(data, dict) or "enabled" not in data:
+                return jsonify({"error": "請提供 enabled 欄位"}), 400
+
+            try:
+                state = self.controller.set_circle_mode(
+                    data["enabled"],
+                    data.get("radius"),
+                    data.get("period")
+                )
+                self.params_logger.info(
+                    "Circle mode changed from %s: %s",
+                    request.remote_addr,
+                    state
+                )
+                return jsonify({"ok": True, **state})
+
+            except (ValueError, RuntimeError) as exc:
+                return jsonify({"error": str(exc)}), 400
 
         # 設定手動馬達角度
         @self.app.route("/api/manual_angles", methods=["POST"])
