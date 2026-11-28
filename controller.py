@@ -36,6 +36,8 @@ class CONTROLLER:
 
         self._integral_limit = 1000.0
 
+        self._integral_lock = threading.Lock()
+
         # 保存最近一次成功的控制結果
         self._state_lock = threading.Lock()
         self._last_state = {
@@ -48,6 +50,12 @@ class CONTROLLER:
             "motor_angles": [180.0, 180.0, 180.0],
         }
         self.prev_motor_angles = [180.0, 180.0, 180.0]
+        
+        # 控制模式
+        self._control_lock = threading.Lock()
+        self.pid_enabled = True
+        # 手動指定的馬達角度
+        self.manual_motor_angles = [180.0, 180.0, 180.0]
 
     def get_params(self):
         """取得目前控制參數的快照。"""
@@ -106,6 +114,66 @@ class CONTROLLER:
     def get_state(self):
         with self._state_lock:
             return dict(self._last_state)
+
+    def get_control_mode(self):
+        """取得目前控制模式與手動馬達角度。"""
+        with self._control_lock:
+            return {
+                "pid_enabled": self.pid_enabled,
+                "manual_motor_angles": self.manual_motor_angles.copy()
+            }
+
+
+    def set_pid_enabled(self, enabled):
+        """切換 PID 控制迴圈。"""
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled 必須是布林值")
+
+        with self._control_lock:
+            self.pid_enabled = enabled
+
+        # 切換模式時重置 Integral
+        self.reset_integral()
+
+        return self.get_control_mode()
+
+
+    def set_manual_motor_angles(self, angles):
+        """設定三顆馬達的手動角度。"""
+        if not isinstance(angles, (list, tuple)) or len(angles) != 3:
+            raise ValueError("必須提供三顆馬達的角度")
+
+        validated = []
+
+        for angle in angles:
+            if isinstance(angle, bool):
+                raise ValueError("馬達角度必須是數值")
+
+            try:
+                angle = float(angle)
+            except (TypeError, ValueError):
+                raise ValueError("馬達角度必須是數值")
+
+            if not math.isfinite(angle):
+                raise ValueError("馬達角度必須是有限數值")
+
+            if not 90.0 <= angle <= 225.0:
+                raise ValueError("馬達角度必須介於 90° 與 225°")
+
+            validated.append(angle)
+
+        with self._control_lock:
+            if self.pid_enabled:
+                raise RuntimeError("請先關閉 PID 才能設定手動角度")
+
+            self.manual_motor_angles = validated
+
+        return self.get_control_mode()  
+    #重置 PID Integral。
+    def reset_integral(self):
+        with self._integral_lock:
+            self.integral_x = 0.0
+            self.integral_y = 0.0
 
     def motor_reset(self, motor_driver):
         motor_driver.set_all_angles([180.0, 180.0, 180.0])
@@ -220,7 +288,32 @@ class CONTROLLER:
         return motor_angles
 
     def update(self, ball, dt, motor_driver):
-        if ball is None or dt <= 0:
+        # 讀取控制模式
+        with self._control_lock:
+            pid_enabled = self.pid_enabled
+            manual_angles = self.manual_motor_angles.copy()
+
+        # PID 關閉：執行手動馬達控制
+        if not pid_enabled:
+
+            # 只有手動角度改變時才重新下達馬達命令
+            if manual_angles != self.prev_motor_angles:
+
+                motor_driver.set_all_angles(manual_angles)
+
+                self.prev_motor_angles = manual_angles.copy()
+
+                with self._state_lock:
+                    self._last_state["motor_angles"] = manual_angles.copy()
+
+            return None
+
+        # PID 開啟：以下維持原本控制流程
+        if ball is None:
+            self.reset_integral()
+            return None
+
+        if dt <= 0:
             return None
 
         # 一次讀取完整參數快照
@@ -235,25 +328,74 @@ class CONTROLLER:
         error_y = self.target_y - ball_y
 
         # 僅在啟用積分項時累積，避免 ki=0 時不必要地累積
-        if params["ki"] > 0.0:
-            self.integral_x += error_x * dt
-            self.integral_y += error_y * dt
+        with self._integral_lock:
 
-            self.integral_x = max(
-                -self._integral_limit,
-                min(self._integral_limit, self.integral_x)
-            )
-            self.integral_y = max(
-                -self._integral_limit,
-                min(self._integral_limit, self.integral_y)
-            )
-        else:
-            self.integral_x = 0.0
-            self.integral_y = 0.0
+            if params["ki"] > 0.0:
 
-        output_x = (params["kp"] * error_x+ params["ki"] * self.integral_x- params["kd"] * ball_vx)
+                # 計算尚未加入本次 Integral 的控制輸出
+                output_x_p = (
+                    params["kp"] * error_x
+                    + params["ki"] * self.integral_x
+                    - params["kd"] * ball_vx
+                )
 
-        output_y = (params["kp"] * error_y+ params["ki"] * self.integral_y- params["kd"] * ball_vy)
+                output_y_p = (
+                    params["kp"] * error_y
+                    + params["ki"] * self.integral_y
+                    - params["kd"] * ball_vy
+                )
+
+                # 換算成尚未加入本次 Integral 的平台傾角
+                theta_p = -output_y_p * params["tilt_gain_x"]
+                phi_p = output_x_p * params["tilt_gain_y"]
+
+                # 判斷 theta 方向是否允許積分
+                theta_saturated = abs(theta_p) >= params["theta_limit"]
+
+                if (
+                    not theta_saturated
+                    or theta_p * (-error_y) < 0.0
+                ):
+                    self.integral_y += error_y * dt
+
+                # 判斷 phi 方向是否允許積分
+                phi_saturated = abs(phi_p) >= params["phi_limit"]
+
+                if (
+                    not phi_saturated
+                    or phi_p * error_x < 0.0
+                ):
+                    self.integral_x += error_x * dt
+
+                # Integral 上下限
+                self.integral_x = max(
+                    -self._integral_limit,
+                    min(self._integral_limit, self.integral_x)
+                )
+
+                self.integral_y = max(
+                    -self._integral_limit,
+                    min(self._integral_limit, self.integral_y)
+                )
+
+            else:
+                self.integral_x = 0.0
+                self.integral_y = 0.0
+
+            integral_x = self.integral_x
+            integral_y = self.integral_y
+
+        output_x = (
+            params["kp"] * error_x
+            + params["ki"] * integral_x
+            - params["kd"] * ball_vx
+        )
+
+        output_y = (
+            params["kp"] * error_y
+            + params["ki"] * integral_y
+            - params["kd"] * ball_vy
+        )
 
         theta_raw = -output_y * params["tilt_gain_x"]
         phi_raw = output_x * params["tilt_gain_y"]
@@ -265,8 +407,9 @@ class CONTROLLER:
 
         motor_angles = self.kinema_inv(theta, phi, self.pz_ini)
 
-        
         if motor_angles is None:
+            # IK 失敗，這次控制命令無法執行，重置 Integral
+            self.reset_integral()
             return None
         
         # IK 成功後才送出命令

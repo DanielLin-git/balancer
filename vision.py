@@ -55,7 +55,7 @@ class VISION():
 
         if center is not None:
             
-            scale = self.ball_diameter / (2.0 * 36)
+            scale = self.ball_diameter / (2.0 * 47.5)
 
             if self.filtered_position is None or self.prev_time is None:
                 self.filtered_position = center
@@ -94,7 +94,7 @@ class VISION():
                         "y": (frame.shape[0] / 2 - filtered_y)*scale,
                         "vx": v_x,
                         "vy": v_y,
-                        "radius": radius,
+                        "radius": radius_mm,
                         "scale":scale
                     }
 

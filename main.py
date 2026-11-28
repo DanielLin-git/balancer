@@ -65,11 +65,54 @@ def main():
         previous_time = time.monotonic()
         last_log_time = 0.0
 
+        # 球體遺失安全設定
+        BALL_LOST_TIMEOUT = 1.0  # 遺失超過 1 秒執行安全動作
+        ball_lost_since = None
+        safety_action_done = False
+
+        def handle_tracking_lost(now):
+            nonlocal ball_lost_since, safety_action_done
+
+            # 手動模式不執行球體遺失安全復位
+            if not controller.get_control_mode()["pid_enabled"]:
+                ball_lost_since = None
+                safety_action_done = False
+                return
+
+            if ball_lost_since is None:
+                ball_lost_since = now
+
+            if (
+                now - ball_lost_since >= BALL_LOST_TIMEOUT
+                and not safety_action_done
+            ):
+                logging.warning(
+                    "球體或相機影像遺失超過 %.2f 秒，"
+                    "執行平台安全動作",
+                    BALL_LOST_TIMEOUT
+                )
+
+                controller.reset_integral()
+                controller.motor_reset(motor_driver)
+
+                safety_action_done = True
         while not stop_event.is_set():
             try:
                 frame = camera.get_frame()
 
                 if frame is None:
+                    now = time.monotonic()
+
+                    # 只有 PID 模式才需要重置 Integral 及監控影像遺失
+                    if controller.get_control_mode()["pid_enabled"]:
+                        controller.reset_integral()
+                        handle_tracking_lost(now)
+                    else:
+                        ball_lost_since = None
+                        safety_action_done = False
+
+                    previous_time = now
+
                     time.sleep(0.005)
                     continue
 
@@ -79,17 +122,31 @@ def main():
 
                 result, ball = vision.recognition(frame)
 
-                if ball is not None and dt > 0:
+                # 球體遺失處理
+                if controller.get_control_mode()["pid_enabled"]:
+
+                    if ball is None:
+                        handle_tracking_lost(now)
+                    else:
+                        ball_lost_since = None
+                        safety_action_done = False
+
+                else:
+                    ball_lost_since = None
+                    safety_action_done = False
+
+                if dt > 0:
                     state = controller.update(ball, dt, motor_driver)
 
-                    # IK 無解時不解包，避免執行緒中斷
+                    # IK 無解或球體遺失時，不解包控制結果
                     if state is not None:
-                        (error_x,error_y,output_x,output_y,theta,phi,motor_angles,) = state
-                        
+                        (error_x, error_y, output_x, output_y,
+                        theta, phi, motor_angles) = state
+
                         control_logger.info(
                             "Ball x=%.2f y=%.2f "
                             "vx=%.2f vy=%.2f "
-                            "radius =%.2f "
+                            "radius=%.2f "
                             "ex=%.2f ey=%.2f "
                             "out_x=%.2f out_y=%.2f "
                             "theta=%.4f phi=%.4f "

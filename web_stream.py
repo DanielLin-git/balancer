@@ -158,6 +158,54 @@ class WEBSTREAM:
 
 <body>
     <h1>Stewart Platform 控制面板</h1>
+    <div class="card">
+        <h2>控制模式</h2>
+
+        <p id="modeStatus">正在讀取控制模式...</p>
+
+        <button id="pidButton" onclick="togglePID()">
+            關閉 PID
+        </button>
+
+        <p>
+            PID 開啟：自動平衡模式<br>
+            PID 關閉：手動馬達角度模式
+        </p>
+    </div>
+
+    <div class="card">
+        <h2>手動馬達角度</h2>
+
+        <p>請先關閉 PID，才能修改馬達角度。</p>
+
+        <div class="param">
+            <label for="motor1">Motor 1 (°)</label>
+            <input type="number" id="motor1"
+                   min="90" max="225" step="0.1"
+                   value="180" disabled>
+        </div>
+
+        <div class="param">
+            <label for="motor2">Motor 2 (°)</label>
+            <input type="number" id="motor2"
+                   min="90" max="225" step="0.1"
+                   value="180" disabled>
+        </div>
+
+        <div class="param">
+            <label for="motor3">Motor 3 (°)</label>
+            <input type="number" id="motor3"
+                   min="90" max="225" step="0.1"
+                   value="180" disabled>
+        </div>
+
+        <button id="applyAnglesButton"
+                onclick="applyManualAngles()" disabled>
+            套用馬達角度
+        </button>
+
+        <p id="motorMessage">等待控制模式...</p>
+    </div>
 
     <div class="card">
         <h2>即時影像</h2>
@@ -397,9 +445,162 @@ async function refreshState() {
     }
 }
 
+let pidEnabled = true;
+
+async function reloadControlMode() {
+    try {
+        const response = await fetch("/api/control", {
+            cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "讀取控制模式失敗");
+        }
+
+        pidEnabled = data.pid_enabled;
+
+        updateControlUI(data);
+
+    } catch (error) {
+        document.getElementById("modeStatus").textContent =
+            "讀取失敗：" + error.message;
+    }
+}
+
+
+function updateControlUI(data) {
+    const status = document.getElementById("modeStatus");
+    const button = document.getElementById("pidButton");
+
+    const manualInputs = [
+        document.getElementById("motor1"),
+        document.getElementById("motor2"),
+        document.getElementById("motor3")
+    ];
+
+    const applyButton =
+        document.getElementById("applyAnglesButton");
+
+    if (pidEnabled) {
+        status.textContent = "目前模式：PID 自動平衡";
+        button.textContent = "關閉 PID";
+
+        manualInputs.forEach(input => input.disabled = true);
+        applyButton.disabled = true;
+
+    } else {
+        status.textContent = "目前模式：手動馬達控制";
+        button.textContent = "開啟 PID";
+
+        manualInputs.forEach(input => input.disabled = false);
+        applyButton.disabled = false;
+    }
+
+    if (data.manual_motor_angles) {
+        data.manual_motor_angles.forEach((angle, index) => {
+            const input = manualInputs[index];
+
+            // 使用者正在編輯時，不覆蓋輸入內容
+            if (document.activeElement !== input) {
+                input.value = angle;
+            }
+        });
+    }
+}
+
+
+async function togglePID() {
+    const newState = !pidEnabled;
+
+    if (!newState) {
+        if (!confirm("確定關閉 PID，切換至手動馬達控制？")) {
+            return;
+        }
+    } else {
+        if (!confirm("確定開啟 PID，切換至自動平衡控制？")) {
+            return;
+        }
+    }
+
+    try {
+        const response = await fetch("/api/control", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                pid_enabled: newState
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "切換失敗");
+        }
+
+        pidEnabled = data.pid_enabled;
+        updateControlUI(data);
+
+    } catch (error) {
+        alert("控制模式切換失敗：" + error.message);
+        await reloadControlMode();
+    }
+}
+
+
+async function applyManualAngles() {
+    if (pidEnabled) {
+        alert("請先關閉 PID");
+        return;
+    }
+
+    const angles = [
+        Number(document.getElementById("motor1").value),
+        Number(document.getElementById("motor2").value),
+        Number(document.getElementById("motor3").value)
+    ];
+
+    if (angles.some(angle =>
+        !Number.isFinite(angle) ||
+        angle < 90 || angle > 225
+    )) {
+        alert("馬達角度必須介於 90° 與 225°");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/manual_angles", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                angles: angles
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "角度設定失敗");
+        }
+
+        document.getElementById("motorMessage").textContent =
+            "角度已送出：" + angles.join("° / ") + "°";
+
+        updateControlUI(data);
+
+    } catch (error) {
+        document.getElementById("motorMessage").textContent =
+            "設定失敗：" + error.message;
+    }
+}
+
 reloadParams();
+reloadControlMode();
 refreshState();
+
 setInterval(refreshState, 250);
+
 </script>
 </body>
 </html>
@@ -472,7 +673,82 @@ setInterval(refreshState, 250);
                 "ok": True,
                 "params": new_params
             })
+        # 取得目前控制模式
+        @self.app.route("/api/control", methods=["GET"])
+        def get_control():
+            return jsonify(self.controller.get_control_mode())
 
+        # 切換 PID 開關
+        @self.app.route("/api/control", methods=["POST"])
+        def set_control():
+            data = request.get_json(silent=True)
+
+            if not isinstance(data, dict):
+                return jsonify({
+                    "error": "請提供 JSON 物件"
+                }), 400
+
+            if "pid_enabled" not in data:
+                return jsonify({
+                    "error": "缺少 pid_enabled"
+                }), 400
+
+            try:
+                state = self.controller.set_pid_enabled(
+                    data["pid_enabled"]
+                )
+
+                self.params_logger.info(
+                    "PID control changed from %s to %s",
+                    request.remote_addr,
+                    state["pid_enabled"]
+                )
+
+                return jsonify({
+                    "ok": True,
+                    **state
+                })
+
+            except ValueError as exc:
+                return jsonify({
+                    "error": str(exc)
+                }), 400
+
+        # 設定手動馬達角度
+        @self.app.route("/api/manual_angles", methods=["POST"])
+        def set_manual_angles():
+            data = request.get_json(silent=True)
+
+            if not isinstance(data, dict):
+                return jsonify({
+                    "error": "請提供 JSON 物件"
+                }), 400
+
+            if "angles" not in data:
+                return jsonify({
+                    "error": "缺少 angles"
+                }), 400
+
+            try:
+                state = self.controller.set_manual_motor_angles(
+                    data["angles"]
+                )
+
+                self.params_logger.info(
+                    "Manual motor angles updated from %s: %s",
+                    request.remote_addr,
+                    state["manual_motor_angles"]
+                )
+
+                return jsonify({
+                    "ok": True,
+                    **state
+                })
+
+            except (ValueError, RuntimeError) as exc:
+                return jsonify({
+                    "error": str(exc)
+                }), 400
         @self.app.route("/api/state", methods=["GET"])
         def get_state():
             return jsonify(self.controller.get_state())
