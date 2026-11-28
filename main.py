@@ -6,7 +6,7 @@ import logging
 from camera import CAMERA
 from vision import VISION
 from controller import CONTROLLER
-from uart import UART
+from pca9685 import PCA9685Controller
 from web_stream import WEBSTREAM
 
 
@@ -46,7 +46,7 @@ def main():
     camera = CAMERA()
     vision = VISION()
     controller = CONTROLLER()
-    uart = UART()
+    motor_driver = PCA9685Controller()
 
     # 傳入正在執行的 controller，而不是另建一個控制器
     web_stream = WEBSTREAM(
@@ -58,7 +58,7 @@ def main():
     stop_event = threading.Event()
 
     camera_ready = False
-    uart_ready = False
+    motor_ready = False
     worker = None
 
     def process_frames():
@@ -80,7 +80,7 @@ def main():
                 result, ball = vision.recognition(frame)
 
                 if ball is not None and dt > 0:
-                    state = controller.update(ball, dt, uart)
+                    state = controller.update(ball, dt, motor_driver)
 
                     # IK 無解時不解包，避免執行緒中斷
                     if state is not None:
@@ -125,11 +125,11 @@ def main():
         camera.camera_setup()
         camera_ready = True
 
-        uart.uart_setup()
-        uart_ready = True
+        # 初始化 PCA9685
+        motor_ready = True
 
         # 先將伺服移至目前設定的起始位置
-        controller.motor_start(uart)
+        controller.motor_start(motor_driver)
 
         worker = threading.Thread(
             target=process_frames,
@@ -158,9 +158,9 @@ def main():
             worker.join(timeout=2.0)
 
         # 關閉前將伺服移至預設角度
-        if uart_ready:
+        if motor_ready:
             try:
-                controller.motor_reset(uart)
+                controller.motor_reset(motor_driver)
             except Exception:
                 logging.exception("伺服重設失敗")
 
@@ -170,11 +170,11 @@ def main():
             except Exception:
                 logging.exception("相機關閉失敗")
 
-        if uart_ready:
+        if motor_ready:
             try:
-                uart.close()
+                motor_driver.deinit()
             except Exception:
-                logging.exception("UART 關閉失敗")
+                logging.exception("PCA9685 關閉失敗")
 
         logging.info("程式已結束")
 

@@ -353,12 +353,12 @@ async function resetParams() {
 
     const defaults = {
         "kp": 0.07,
-        "ki": 0.0,
-        "kd": 0.05,
-        "tilt_gain_x": 0.03,
-        "tilt_gain_y": 0.03,
-        "theta_limit": 0.1,
-        "phi_limit": 0.1,
+        "ki": 0.011,
+        "kd": 0.02,
+        "tilt_gain_x": 0.035,
+        "tilt_gain_y": 0.035,
+        "theta_limit": 0.3,
+        "phi_limit": 0.3,
     };
 
     try {

@@ -1,7 +1,7 @@
 
 import math
 import threading
-from uart import UART
+
 
 
 class CONTROLLER:
@@ -20,12 +20,12 @@ class CONTROLLER:
         # 所有可由網頁調整的參數
         self._params = {
             "kp": 0.07,
-            "ki": 0.0,
-            "kd": 0.05,
-            "tilt_gain_x": 0.03,
-            "tilt_gain_y": 0.03,
-            "theta_limit": 0.15,
-            "phi_limit": 0.15,
+            "ki": 0.011,
+            "kd": 0.02,
+            "tilt_gain_x": 0.035,
+            "tilt_gain_y": 0.035,
+            "theta_limit": 0.3,
+            "phi_limit": 0.3,
         }
 
         # 保護參數的讀寫，避免 Flask 和控制執行緒競爭
@@ -65,8 +65,8 @@ class CONTROLLER:
             "kd": (0.0, 0.1),
             "tilt_gain_x": (0.0, 0.2),
             "tilt_gain_y": (0.0, 0.2),
-            "theta_limit": (0.005, 0.3),
-            "phi_limit": (0.005, 0.3),
+            "theta_limit": (0.005, 0.5),
+            "phi_limit": (0.005, 0.5),
         }
 
         if not isinstance(updates, dict) or not updates:
@@ -107,24 +107,12 @@ class CONTROLLER:
         with self._state_lock:
             return dict(self._last_state)
 
-    def motor_reset(self, uart: UART):
-        for servo_id in (1, 2, 3):
-            self.send_angle_to_motor(uart, servo_id, 180.0)
+    def motor_reset(self, motor_driver):
+        motor_driver.set_all_angles([180.0, 180.0, 180.0])
 
-    def motor_start(self, uart: UART):
-        for servo_id in (1, 2, 3):
-            self.send_angle_to_motor(uart, servo_id, 180.0)
+    def motor_start(self, motor_driver):
+        motor_driver.set_all_angles([180.0, 180.0, 180.0])
 
-    def angle_to_pwm(self, angle_deg):
-        angle_deg = max(90.0, min(225.0, angle_deg))
-        pwm = 700 + (angle_deg - 90.0) * (700.0 / 90.0)
-        return int(pwm)
-
-    def send_angle_to_motor(
-        self, uart: UART, servo_id: int, angle_deg: float
-    ):
-        pwm = self.angle_to_pwm(angle_deg)
-        uart.send_servo_command(servo_id, pwm)
 
     def kinema_inv(self, theta, phi, pz):
         l0 = self.L0
@@ -231,7 +219,7 @@ class CONTROLLER:
 
         return motor_angles
 
-    def update(self, ball, dt, uart: UART):
+    def update(self, ball, dt, motor_driver):
         if ball is None or dt <= 0:
             return None
 
@@ -282,8 +270,7 @@ class CONTROLLER:
             return None
         
         # IK 成功後才送出命令
-        for servo_id, angle in enumerate(motor_angles, start=1):
-            self.send_angle_to_motor(uart, servo_id, angle)
+        motor_driver.set_all_angles(motor_angles)
         
         state = {
             "error_x": error_x,

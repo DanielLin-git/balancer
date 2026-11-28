@@ -1952,3 +1952,23 @@
 2026-11-28 00:47:00,406 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.025, 'new': 0.02}}
 2026-11-28 00:47:11,423 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.02, 'new': 0.03}}
 2026-11-28 00:47:29,733 - INFO : Parameter update from 192.168.50.167: {'kp': {'old': 0.06, 'new': 0.05}}
+2026-11-28 17:26:49,277 - INFO : Parameter update from 192.168.50.167: {'theta_limit': {'old': 0.15, 'new': 0.3}}
+2026-11-28 17:26:50,491 - INFO : Parameter update from 192.168.50.167: {'phi_limit': {'old': 0.15, 'new': 0.3}}
+2026-11-28 17:27:08,917 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.05, 'new': 0.02}}
+2026-11-28 17:27:11,631 - INFO : Parameter update from 192.168.50.167: {'tilt_gain_x': {'old': 0.03, 'new': 0.02}}
+2026-11-28 17:27:16,539 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.0, 'new': 0.0107}}
+2026-11-28 17:27:37,786 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.0107, 'new': 0.011}}
+2026-11-28 17:28:01,382 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.011, 'new': 0.012}}
+2026-11-28 17:28:31,409 - INFO : Parameter update from 192.168.50.167: {'tilt_gain_x': {'old': 0.02, 'new': 0.035}}
+2026-11-28 17:28:32,852 - INFO : Parameter update from 192.168.50.167: {'tilt_gain_y': {'old': 0.03, 'new': 0.035}}
+2026-11-28 17:28:37,035 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.012, 'new': 0.011}}
+2026-11-28 17:33:18,438 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.011, 'new': 0.0115}}
+2026-11-28 17:33:37,338 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.0115, 'new': 0.012}}
+2026-11-28 17:33:47,586 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.012, 'new': 0.0125}}
+2026-11-28 17:33:57,439 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.0125, 'new': 0.0}, 'kd': {'old': 0.02, 'new': 0.05}, 'tilt_gain_x': {'old': 0.035, 'new': 0.03}, 'tilt_gain_y': {'old': 0.035, 'new': 0.03}, 'theta_limit': {'old': 0.3, 'new': 0.1}, 'phi_limit': {'old': 0.3, 'new': 0.1}}
+2026-11-28 17:39:11,081 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.011, 'new': 0.012}}
+2026-11-28 17:39:17,797 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.012, 'new': 0.013}}
+2026-11-28 17:39:27,984 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.013, 'new': 0.014}}
+2026-11-28 17:39:41,494 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.014, 'new': 0.015}}
+2026-11-28 17:40:00,146 - INFO : Parameter update from 192.168.50.167: {'kd': {'old': 0.02, 'new': 0.025}}
+2026-11-28 17:40:07,478 - INFO : Parameter update from 192.168.50.167: {'ki': {'old': 0.015, 'new': 0.011}, 'kd': {'old': 0.025, 'new': 0.02}}
