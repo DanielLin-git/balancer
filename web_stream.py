@@ -208,11 +208,11 @@ const definitions = {
     },
     theta_limit: {
         label: "Theta Limit (rad)",
-        min: 0.005, max: 0.15, step: 0.001
+        min: 0.005, max: 0.4, step: 0.001
     },
     phi_limit: {
         label: "Phi Limit (rad)",
-        min: 0.005, max: 0.15, step: 0.001
+        min: 0.005, max: 0.4, step: 0.001
     }
 };
 

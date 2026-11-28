@@ -6,15 +6,13 @@ from uart import UART
 
 class CONTROLLER:
     def __init__(self):
-        self.L0 = 70.62
-        self.L1 = 25.0
-        self.L2 = 100.0
-        self.L3 = 90.0
+        self.L0 = 69.03
+        self.L1 = 40
+        self.L2 = 65
+        self.L3 = 90
 
-        self.pz_ini = 110.73
+        self.pz_ini = 61.93
 
-        self.pwm_min = 700
-        self.pwm_max = 2100
 
         self.target_x = 0.0
         self.target_y = 0.0
@@ -26,8 +24,8 @@ class CONTROLLER:
             "kd": 0.05,
             "tilt_gain_x": 0.03,
             "tilt_gain_y": 0.03,
-            "theta_limit": 0.1,
-            "phi_limit": 0.1,
+            "theta_limit": 0.15,
+            "phi_limit": 0.15,
         }
 
         # 保護參數的讀寫，避免 Flask 和控制執行緒競爭
@@ -47,9 +45,9 @@ class CONTROLLER:
             "output_y": 0.0,
             "theta": 0.0,
             "phi": 0.0,
-            "motor_angles": [150.0, 150.0, 150.0],
+            "motor_angles": [180.0, 180.0, 180.0],
         }
-        self.prev_motor_angles = [150.0, 150.0, 150.0]
+        self.prev_motor_angles = [180.0, 180.0, 180.0]
 
     def get_params(self):
         """取得目前控制參數的快照。"""
@@ -67,8 +65,8 @@ class CONTROLLER:
             "kd": (0.0, 0.1),
             "tilt_gain_x": (0.0, 0.2),
             "tilt_gain_y": (0.0, 0.2),
-            "theta_limit": (0.005, 0.15),
-            "phi_limit": (0.005, 0.15),
+            "theta_limit": (0.005, 0.3),
+            "phi_limit": (0.005, 0.3),
         }
 
         if not isinstance(updates, dict) or not updates:
@@ -115,13 +113,11 @@ class CONTROLLER:
 
     def motor_start(self, uart: UART):
         for servo_id in (1, 2, 3):
-            self.send_angle_to_motor(uart, servo_id, 150.0)
+            self.send_angle_to_motor(uart, servo_id, 180.0)
 
-    def angle_to_pwm(self, angle_deg: float) -> int:
-        angle_deg = max(0.0, min(180.0, angle_deg))
-        pwm = self.pwm_min + (
-            angle_deg / 180.0
-        ) * (self.pwm_max - self.pwm_min)
+    def angle_to_pwm(self, angle_deg):
+        angle_deg = max(90.0, min(225.0, angle_deg))
+        pwm = 700 + (angle_deg - 90.0) * (700.0 / 90.0)
         return int(pwm)
 
     def send_angle_to_motor(
@@ -207,10 +203,14 @@ class CONTROLLER:
                 for k in range(-2, 3):
                     q = base + 2.0 * math.pi * k
 
-                    if -1e-9 <= q <= math.pi + 1e-9:
+                    q_min = math.radians(90.0)
+                    q_max = math.radians(225.0)
+
+                    if q_min - 1e-9 <= q <= q_max + 1e-9:
                         candidates.append(
-                            max(0.0, min(math.pi, q))
+                            max(q_min, min(q_max, q))
                         )
+
 
             if not candidates:
                 return None

@@ -11,7 +11,7 @@ class VISION():
         self.filtered_position = None
 
         # 新增：位置濾波時間常數
-        self.position_tau = 0.05
+        self.position_tau = 0.02
 
         self.fps = 0.0
 
@@ -55,7 +55,7 @@ class VISION():
 
         if center is not None:
             
-            scale = self.ball_diameter / (2.0 * radius)
+            scale = self.ball_diameter / (2.0 * 36)
 
             if self.filtered_position is None or self.prev_time is None:
                 self.filtered_position = center
@@ -94,7 +94,7 @@ class VISION():
                         "y": (frame.shape[0] / 2 - filtered_y)*scale,
                         "vx": v_x,
                         "vy": v_y,
-                        "radius": radius_mm,
+                        "radius": radius,
                         "scale":scale
                     }
 
